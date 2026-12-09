@@ -1704,6 +1704,7 @@ function finish(){
   } else if(pct>=80 && !outOfHearts){
     const wasDone = get(K.done(cur.id))==="1";
     set(K.done(cur.id),"1"); bumpStreak();
+    checkTitleRewards(); renderHomeTitleBanner();
     const earned = wasDone ? 5 : (pct===100 ? 20 : 15);
     addCoins(earned);
     window.__lastCoin = earned;
@@ -3331,9 +3332,18 @@ function renderBoard(){
 }
 
 /* ───────────────────────── 마이페이지 ───────────────────────── */
+function unitDone(uid){
+  const u=COURSE.find(x=>x.id===uid);
+  return !!(u && u.lessons && u.lessons.length>0 && u.lessons.every(l=>get(K.done(l.id))==="1"));
+}
 function titleUnlocked(id){
   if(!id) return true;
-  if(["t1","t2","t3","t4","t5","t6"].indexOf(id)>=0) return true;
+  if(id==="t1") return COURSE.some(u=>u.lessons.some(l=>get(K.done(l.id))==="1"));
+  if(id==="t2") return unitDone("u0");
+  if(id==="t3") return unitDone("u1");
+  if(id==="t4") return unitDone("u2");
+  if(id==="t5") return unitDone("u3");
+  if(id==="t6") return unitDone("u0") && unitDone("u1") && unitDone("u2") && unitDone("u3");
   if(id==="s30") return Number(get(K.streak)||0)>=30;
   if(id==="s100") return Number(get(K.streak)||0)>=100;
   const claimed=collectClaimed();
@@ -3363,17 +3373,25 @@ function newTitles(){
   const seen=titleSeen();
   return TITLES.filter(t=>t.id && titleUnlocked(t.id) && !seen.has(t.id));
 }
+const TITLE_HINT={
+  t1:"첫 레슨을 완료하면 열려요",
+  t2:"1단원 · 음운 체계를 모두 클리어하면 열려요",
+  t3:"음운 변동(04~07)을 모두 클리어하면 열려요",
+  t4:"2단원 · 품사를 모두 클리어하면 열려요",
+  t5:"문장 단원을 모두 클리어하면 열려요",
+  t6:"모든 단원을 클리어하면 열려요"
+};
 function renderTitles(){
   const box=document.getElementById("tiList"); if(!box) return;
   const av=avLoad();
   box.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap">
     <button class="cta ghost" data-ti="" style="width:auto;padding:8px 12px;font-size:13px;${!av.title?"border-color:var(--accent);color:var(--ink);font-weight:700":""}">없음</button>
-    ${TITLES.filter(t=>t.id).map(t=>{ const ok=titleUnlocked(t.id); return `<button class="cta ghost" data-ti="${t.id}" ${ok?"":"disabled"} style="width:auto;padding:8px 12px;font-size:13px;${av.title===t.id?"border-color:var(--accent);color:var(--ink);font-weight:700":""}${ok?"":";opacity:.42"}">${ok?t.p:"🔒"} ${t.n}</button>`; }).join("")}
+    ${TITLES.filter(t=>t.id).map(t=>{ const ok=titleUnlocked(t.id); return `<button class="cta ghost" data-ti="${t.id}" style="width:auto;padding:8px 12px;font-size:13px;${av.title===t.id?"border-color:var(--accent);color:var(--ink);font-weight:700":""}${ok?"":";opacity:.42"}">${ok?t.p:"🔒"} ${t.n}</button>`; }).join("")}
   </div>`;
   try{ set("ks:titleSeen", JSON.stringify(TITLES.filter(t=>t.id&&titleUnlocked(t.id)).map(t=>t.id))); renderHomeTitleBanner(); }catch(e){}
   box.querySelectorAll("[data-ti]").forEach(b=>b.onclick=()=>{
     const id=b.getAttribute("data-ti")||"";
-    if(id && !titleUnlocked(id)){ toast("아직 잠긴 칭호예요"); return; }
+    if(id && !titleUnlocked(id)){ toast(TITLE_HINT[id]||"아직 잠긴 칭호예요"); return; }
     const a2=avLoad(); a2.title=id; avSaveLocal(a2); renderTitles();
   });
   const sv=document.getElementById("tiSave");
