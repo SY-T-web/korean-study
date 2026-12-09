@@ -6,7 +6,7 @@ SITE="https://sy-t-web.github.io/korean-study/"
 cd "$(dirname "$0")" || exit 1
 
 echo "== 1. 저장소 확인 =="
-if ! gh api "repos/$REPO" --jq '.full_name' 2>/dev/null; then
+if ! gh api "repos/$REPO" --jq '.full_name' 2>&1 | grep -q "$REPO"; then
   echo "FAIL: $REPO 가 없습니다. github.com/new 에서 공개 저장소 korean-study 를 먼저 만들어 주세요."
   exit 1
 fi
