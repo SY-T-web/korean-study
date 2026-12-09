@@ -11,7 +11,11 @@ if ! gh api "repos/$REPO" --jq '.full_name' 2>&1 | grep -q "$REPO"; then
   exit 1
 fi
 
-echo "== 2. 푸시 =="
+echo "== 2. 최신 index.html 반영 =="
+cp /workspace/apps/korean-study/index.html ./index.html 2>/dev/null || echo "NOTE: 앱 원본을 못 찾아 저장된 index.html 그대로 올립니다"
+if ! git diff --quiet || ! git diff --cached --quiet; then
+  git add -A && git commit -q -m "index.html 갱신 $(date '+%Y-%m-%d %H:%M')" && echo "새 버전 커밋"
+fi
 git remote remove origin 2>/dev/null
 git remote add origin "https://github.com/$REPO.git"
 git push -u origin main || { echo "FAIL: push 실패(권한/설치 범위 확인)"; exit 1; }
