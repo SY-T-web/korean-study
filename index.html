@@ -283,6 +283,10 @@ body.lesson-mode #brand{font-size:15.5px}
     <div id="loginBox" style="display:none">
       <input id="liId" placeholder="아이디" style="width:100%;margin-bottom:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink)">
       <input id="liPw" type="password" placeholder="비밀번호" style="width:100%;margin-bottom:10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink)">
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin:0 0 12px;cursor:pointer">
+        <input id="liAuto" type="checkbox" checked style="width:16px;height:16px;accent-color:var(--accent)">
+        <span>자동 로그인 (다음에도 로그인 유지)</span>
+      </label>
       <button class="cta" id="liBtn">로그인</button>
       <p class="qsub" id="liMsg" style="color:var(--no);margin-top:8px"></p>
     </div>
@@ -994,7 +998,18 @@ function membersAll(){
   return out;
 }
 function currentUser(){
-  const id=sessionStorage.getItem("ks:login");
+  let id=sessionStorage.getItem("ks:login");
+  if(!id){
+    const auto=get("ks:autoLogin");
+    if(auto){
+      try{
+        if(get("ks:mem:"+auto)){
+          id=auto;
+          sessionStorage.setItem("ks:login", id);
+        }
+      }catch(e){}
+    }
+  }
   if(!id) return null;
   try{ return JSON.parse(get("ks:mem:"+id)||"null"); }catch(e){ return null; }
 }
@@ -1032,6 +1047,7 @@ function wireAuth(){
     const rec={school, grade:gSel.g, real, nick, id:sid, pw, phone, at:new Date().toLocaleString("ko-KR")};
     set("ks:mem:"+sid, JSON.stringify(rec));
     sessionStorage.setItem("ks:login", sid);
+    set("ks:autoLogin", sid);
     set("ks:me",nick); set("ks:real",real); set("ks:grade",gSel.g);
     boardSet(nick, Number(get(K.xp)||0));
     showAuth(false); renderHome(); toast("가입 완료! 시작해 볼까요");
@@ -1043,6 +1059,9 @@ function wireAuth(){
     let rec=null; try{ rec=JSON.parse(get("ks:mem:"+sid)||"null"); }catch(e){}
     if(!rec || rec.pw!==pw){ msg.textContent="아이디나 비밀번호가 맞지 않아요"; return; }
     sessionStorage.setItem("ks:login", sid);
+    const autoEl=document.getElementById("liAuto");
+    if(autoEl && autoEl.checked) set("ks:autoLogin", sid);
+    else localStorage.removeItem("ks:autoLogin");
     set("ks:me",rec.nick); set("ks:real",rec.real); set("ks:grade",rec.grade);
     showAuth(false); renderHome();
   };
@@ -3601,7 +3620,7 @@ function renderMy(){
     infoBtn.textContent = infoCard.classList.contains("hide") ? "✏️ 정보 수정" : "닫기";
   };
   const chg=document.getElementById("myChangeName");
-  if(chg) chg.onclick=()=>{ sessionStorage.removeItem("ks:login"); localStorage.removeItem("ks:me"); location.reload(); };
+  if(chg) chg.onclick=()=>{ sessionStorage.removeItem("ks:login"); localStorage.removeItem("ks:autoLogin"); localStorage.removeItem("ks:me"); location.reload(); };
   const inBtn=document.getElementById("myIntro");
   const inEdit=document.getElementById("introEdit");
   if(inBtn&&inEdit) inBtn.onclick=()=>{ inEdit.classList.toggle("hide"); };
@@ -3698,7 +3717,7 @@ document.getElementById("postBtn").onclick=()=>{
 document.getElementById("avSave").onclick=()=>{ avSaveLocal(window.avDraft||avLoad()); toast("아바타를 저장했어요"); showScreen("my"); renderMy(); };
 document.getElementById("avBack").onclick=()=>{ showScreen("my"); renderMy(); };
 
-document.getElementById("myLogout").onclick=()=>{ sessionStorage.removeItem("ks:login"); location.reload(); };
+document.getElementById("myLogout").onclick=()=>{ sessionStorage.removeItem("ks:login"); localStorage.removeItem("ks:autoLogin"); location.reload(); };
 
 renderHome();
 wireAuth();
