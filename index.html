@@ -3659,15 +3659,25 @@ function renderMy(){
 
 /* ───────────────────────── 탭 네비게이션 ───────────────────────── */
 const SCREENS=["home","wrong","asks","rank","gacha","board","my","avatar","titles","ach"];
+const SUB_SCREENS=["asks","my","avatar","titles","ach"];
 let curScreen="home", navHist=[];
 function updateBackBtn(){
   const b=document.getElementById("backBtn"); if(!b) return;
   const r=document.getElementById("run");
   const inRun = r && r.classList.contains("on");
-  if(curScreen==="home" && !inRun) b.classList.add("hide"); else b.classList.remove("hide");
+  if(curScreen==="home" && !inRun){ b.classList.add("hide"); return; }
+  b.classList.remove("hide");
+  if(inRun || SUB_SCREENS.indexOf(curScreen)>=0){
+    b.textContent="←";
+    b.title="뒤로가기";
+  } else {
+    b.textContent="🏠";
+    b.title="홈으로";
+  }
 }
-function showScreen(id){
-  if(id!==curScreen){ navHist.push(curScreen); curScreen=id; }
+function showScreen(id, isBack){
+  if(!isBack && id!==curScreen){ navHist.push(curScreen); }
+  curScreen=id;
   SCREENS.forEach(x=>{ const el=document.getElementById(x); if(!el) return; if(x===id) el.classList.remove("hide"); else el.classList.add("hide"); });
   ["tabHome","tabWrong","tabRank","tabGacha","tabBoard"].forEach(t=>{ const el=document.getElementById(t); if(el) el.classList.remove("on"); });
   const map={home:"tabHome",wrong:"tabWrong",rank:"tabRank",gacha:"tabGacha",board:"tabBoard"};
@@ -3683,17 +3693,21 @@ document.getElementById("backBtn").onclick=()=>{
     openQuitConfirm();
     return;
   }
+  if(SUB_SCREENS.indexOf(curScreen)<0){
+    navHist=[];
+    showScreen("home", true); renderHome();
+    return;
+  }
   const prev=navHist.pop() || "home";
-  curScreen=prev;
   const R={home:renderHome,wrong:renderWrong,rank:renderRank,gacha:renderInv,board:renderBoard,my:renderMy,asks:renderAsks,titles:renderTitles,ach:renderAch};
-  showScreen(prev);
+  showScreen(prev, true);
   if(R[prev]) R[prev]();
 };
-document.getElementById("tabHome").onclick=()=>{ showScreen("home"); renderHome(); };
-document.getElementById("tabWrong").onclick=()=>{ showScreen("wrong"); renderWrong(); };
-document.getElementById("tabRank").onclick=()=>{ showScreen("rank"); renderRank(); };
-document.getElementById("tabGacha").onclick=()=>{ showScreen("gacha"); renderInv(); };
-document.getElementById("tabBoard").onclick=()=>{ showScreen("board"); renderBoard(); };
+document.getElementById("tabHome").onclick=()=>{ navHist=[]; showScreen("home", true); renderHome(); };
+document.getElementById("tabWrong").onclick=()=>{ navHist=[]; showScreen("wrong", true); renderWrong(); };
+document.getElementById("tabRank").onclick=()=>{ navHist=[]; showScreen("rank", true); renderRank(); };
+document.getElementById("tabGacha").onclick=()=>{ navHist=[]; showScreen("gacha", true); renderInv(); };
+document.getElementById("tabBoard").onclick=()=>{ navHist=[]; showScreen("board", true); renderBoard(); };
 
 window.gachaKind="item";
 document.querySelectorAll("[data-gk]").forEach(b=>{
